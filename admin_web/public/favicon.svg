@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="50%" stop-color="#FACC15" />
+      <stop offset="100%" stop-color="#CA8A04" />
+    </linearGradient>
+    <linearGradient id="shieldBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Golden Border Shield -->
+  <path
+    d="M32 4 L56 12 V32 C56 46 45 56 32 60 C19 56 8 46 8 32 V12 Z"
+    fill="url(#goldGrad)"
+  />
+
+  <!-- Inner Dark Slate Shield -->
+  <path
+    d="M32 7.5 L52.5 14.5 V32 C52.5 44 42.5 53 32 56.5 C21.5 53 11.5 44 11.5 32 V14.5 Z"
+    fill="url(#shieldBg)"
+  />
+
+  <!-- Golden Emblem / Star of Satpol PP Praja Wibawa -->
+  <g transform="translate(32, 31) scale(0.9)">
+    <!-- 8-Pointed Star -->
+    <polygon
+      points="0,-16 4.5,-5.5 16,-4.5 7.5,3.5 11,15 0,8.5 -11,15 -7.5,3.5 -16,-4.5 -4.5,-5.5"
+      fill="url(#goldGrad)"
+    />
+    <!-- Center Core Shield -->
+    <circle cx="0" cy="0" r="4.5" fill="#0F172A" stroke="#FACC15" stroke-width="1.5" />
+    <circle cx="0" cy="0" r="2" fill="#FACC15" />
+  </g>
+</svg>
