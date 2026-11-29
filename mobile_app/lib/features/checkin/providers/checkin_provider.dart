@@ -178,49 +178,80 @@ class CheckinNotifier extends StateNotifier<CheckinState> {
     );
   }
 
-  /// Eksekusi Check-in Dinas
-  Future<bool> performCheckin(ScheduleInfo schedule) async {
-    if (state.currentPosition == null || state.isValidGeofence != true) {
-      state = state.copyWith(
-        errorMessage:
-            'Anda belum berada di dalam radius posko penugasan (maks. ${schedule.allowedRadius}m).',
-      );
-      return false;
-    }
-
-    state = state.copyWith(isLoading: true, errorMessage: null);
+  /// Mulai Sesi Patroli Langsung (Tanpa Validasi Geofencing Absensi Posko)
+  Future<bool> startPatrolSession(ScheduleInfo? schedule) async {
+    state = state.copyWith(isLoading: true, errorMessage: null, successMessage: null);
     try {
       final user = ref.read(authProvider).user;
       if (user == null) throw Exception('Sesi pengguna berakhir.');
 
+      // 1. Cek izin lokasi GPS
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: 'Izin lokasi GPS diperlukan untuk memantau rute patroli.',
+        );
+        return false;
+      }
+
+      // 2. Ambil koordinat awal patroli (dengan fallback aman jika GPS indoor lambat)
+      double startLat = schedule?.postLat ?? -6.3262;
+      double startLng = schedule?.postLng ?? 108.3235;
+      try {
+        final pos = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+          timeLimit: const Duration(seconds: 10),
+        );
+        if (pos.isMocked) {
+          state = state.copyWith(
+            isLoading: false,
+            isMockDetected: true,
+            errorMessage: 'Peringatan: Terdeteksi penggunaan Fake GPS / Mock Location!',
+          );
+          return false;
+        }
+        startLat = pos.latitude;
+        startLng = pos.longitude;
+      } catch (_) {}
+
       final supabase = Supabase.instance.client;
       final insertData = await supabase.from('attendances').insert({
         'user_id': user.id,
-        'schedule_id': schedule.id,
+        'schedule_id': schedule?.id ?? 1,
         'check_in_time': DateTime.now().toIso8601String(),
-        'check_in_lat': state.currentPosition!.latitude,
-        'check_in_lng': state.currentPosition!.longitude,
+        'check_in_lat': startLat,
+        'check_in_lng': startLng,
         'status': 'active',
       }).select().single();
 
-      final newAttendance = AttendanceInfo.fromJson(insertData);
-      ref.read(homeDashboardProvider.notifier).setActiveAttendance(newAttendance);
+      final newSession = AttendanceInfo.fromJson(insertData);
+      ref.read(homeDashboardProvider.notifier).setActiveAttendance(newSession);
 
       state = state.copyWith(
         isLoading: false,
-        successMessage: 'Presensi piket berhasil! GPS Tracking dinas diaktifkan.',
+        successMessage: 'Patroli dimulai! Live GPS Tracking kini aktif.',
       );
       return true;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Gagal menyimpan check-in: ${e.toString()}',
+        errorMessage: 'Gagal memulai sesi patroli: ${e.toString()}',
       );
       return false;
     }
   }
 
-  /// Eksekusi Check-out Dinas
+  /// Eksekusi Check-in Dinas (Legacy compatibility)
+  Future<bool> performCheckin(ScheduleInfo schedule) async {
+    return startPatrolSession(schedule);
+  }
+
+  /// Akhiri Sesi Patroli
   Future<bool> performCheckout(int attendanceId) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
@@ -244,13 +275,13 @@ class CheckinNotifier extends StateNotifier<CheckinState> {
 
       state = state.copyWith(
         isLoading: false,
-        successMessage: 'Dinas piket selesai. Terima kasih atas tugas Anda!',
+        successMessage: 'Sesi patroli selesai. Pelacakan GPS dihentikan.',
       );
       return true;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Gagal menyelesaikan dinas: ${e.toString()}',
+        errorMessage: 'Gagal mengakhiri patroli: ${e.toString()}',
       );
       return false;
     }

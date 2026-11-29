@@ -81,7 +81,7 @@ class ProfileState {
   });
 
   List<WorkTraceItem> get filteredLogs {
-    if (selectedFilter == 'attendance') {
+    if (selectedFilter == 'attendance' || selectedFilter == 'patrol') {
       return workTraceLogs.where((l) => l.type == WorkTraceType.checkin || l.type == WorkTraceType.checkout).toList();
     } else if (selectedFilter == 'reports') {
       return workTraceLogs.where((l) => l.type == WorkTraceType.report).toList();
@@ -173,13 +173,13 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
             WorkTraceItem(
               id: 'att-in-${att['id']}',
               type: WorkTraceType.checkin,
-              title: 'Presensi Masuk Piket (Check-in)',
-              description: 'Check-in berhasil di $postName dalam radius valid geofencing.',
+              title: 'Mulai Patroli Lapangan',
+              description: 'Sesi patroli dimulai di sektor $postName. Live GPS Tracking aktif.',
               timestamp: inTime,
               locationName: postName,
               latitude: (att['check_in_lat'] as num?)?.toDouble(),
               longitude: (att['check_in_lng'] as num?)?.toDouble(),
-              statusBadge: 'Valid Geofence',
+              statusBadge: 'Patroli Aktif',
             ),
           );
 
@@ -189,13 +189,13 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
               WorkTraceItem(
                 id: 'att-out-${att['id']}',
                 type: WorkTraceType.checkout,
-                title: 'Presensi Selesai Dinas (Check-out)',
-                description: 'Shift dinas berakhir. Pelacakan GPS latar belakang dimatikan bersih.',
+                title: 'Selesai Patroli Lapangan',
+                description: 'Sesi patroli berakhir. Pelacakan GPS latar belakang dimatikan.',
                 timestamp: outTime,
                 locationName: postName,
                 latitude: (att['check_out_lat'] as num?)?.toDouble(),
                 longitude: (att['check_out_lng'] as num?)?.toDouble(),
-                statusBadge: 'Dinas Selesai',
+                statusBadge: 'Patroli Selesai',
               ),
             );
           }
@@ -323,22 +323,22 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       WorkTraceItem(
         id: 'trace-4',
         type: WorkTraceType.checkin,
-        title: 'Presensi Masuk Piket (Check-in)',
-        description: 'Check-in berhasil di Pos Pendopo Indramayu (Jarak 18m, Akurasi ±3.8m).',
+        title: 'Mulai Patroli Lapangan',
+        description: 'Sesi patroli dimulai di sektor Pos Pendopo Indramayu. Live GPS aktif.',
         timestamp: now.subtract(const Duration(hours: 5, minutes: 10)),
         locationName: 'Pos Pendopo Indramayu',
         latitude: -6.326400,
         longitude: 108.322300,
-        statusBadge: 'Valid Geofence',
+        statusBadge: 'Patroli Aktif',
       ),
       WorkTraceItem(
         id: 'trace-5',
         type: WorkTraceType.checkout,
-        title: 'Presensi Selesai Dinas (Check-out)',
-        description: 'Shift dinas kemarin selesai. Durasi piket 11 Jam 50 Menit.',
+        title: 'Selesai Patroli Lapangan',
+        description: 'Sesi patroli kemarin selesai. Rute dan dokumentasi lapangan tersimpan.',
         timestamp: now.subtract(const Duration(days: 1, hours: 2)),
-        locationName: 'Pos Mako Satpol PP',
-        statusBadge: 'Dinas Selesai',
+        locationName: 'Sektor Patroli Indramayu Kota',
+        statusBadge: 'Patroli Selesai',
       ),
       WorkTraceItem(
         id: 'trace-6',

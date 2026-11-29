@@ -75,7 +75,7 @@ export default function LiveMap({
 
   // Deret Jam Replay Rute
   const replayTimestamps = [
-    "08:00 WIB (Check-in Pos Pendopo)",
+    "08:00 WIB (Mulai Patroli Sektor)",
     "09:15 WIB (Patroli Taman Cimanuk)",
     "10:20 WIB (Jl. Sudirman Kota)",
     "11:30 WIB (Pasar Baru Indramayu)",
@@ -635,7 +635,7 @@ export default function LiveMap({
                 className="w-full accent-[#0F172A] cursor-pointer h-2 bg-slate-200 rounded-lg"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-bold px-1">
-                <span>08:00 (Check-in Pos Pendopo)</span>
+                <span>08:00 (Mulai Patroli)</span>
                 <span>11:30 (Pasar Baru)</span>
                 <span>15:30 (Kembali Pos)</span>
               </div>

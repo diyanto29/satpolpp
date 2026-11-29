@@ -7,9 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/map_launcher.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../checkin/providers/checkin_provider.dart';
-import '../../emergency/presentation/sos_button_widget.dart';
-import '../../emergency/providers/emergency_provider.dart';
-import '../../navigation/presentation/main_scaffold_screen.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../../report/presentation/report_detail_sheet.dart';
 import '../../tracking/services/location_tracking_service.dart';
 import '../providers/home_provider.dart';
@@ -17,17 +15,47 @@ import '../providers/home_provider.dart';
 // ============================================================================
 // [SKRIPSI - BAB 3 & 4] HOME & COMMAND SCREEN PERSONIL (Mobile Android)
 // ============================================================================
-// Mengadopsi Design System "Shipora Fleet & Patrol" (Sama dengan Web Admin):
-// 1. Warm Canvas (#F8F9FA) & Kartu Mengambang Rounded-3xl dengan Soft Shadows
-// 2. Kartu Profil Personil Lapangan Lengkap dengan NIP, Regu, dan Badge Dinas
-// 3. Banner Status Pelacakan GPS Foreground Realtime & Anti-Fake GPS
-// 4. Kartu Jadwal Shift & Posko Penugasan (Pos Pendopo / Pos Mako)
-// 5. Dua Tombol Aksi Utama Sesuai Hukum Fitts (Presensi Piket & Kamera Laporan)
-// 6. Linimasa Sasaran Patroli Tilok Indramayu (Tilok 1 s.d. 4)
-// 7. Linimasa Laporan Penindakan Lapangan Terbaru
-// 8. Tombol Darurat SOS Siaga Lapangan (Tahan 2 Detik)
+// Fokus Utama: Monitoring Patroli Realtime & Pelaporan Lapangan:
+// 1. Kartu Profil Personil Lapangan (NIP, Regu, & Status Patroli)
+// 2. Banner Status Pelacakan GPS Foreground Realtime & Anti-Fake GPS
+// 3. Kartu Jadwal Tugas Regu Hari Ini
+// 4. Dua Tombol Aksi Utama (Mulai/Selesai Patroli & Buat Laporan)
+// 5. Sasaran Patroli Tilok Indramayu (Tilok 1 s.d. 4)
+// 6. Linimasa Laporan Lapangan Hari Ini
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  Future<void> _handleStartPatrol(
+    BuildContext context,
+    WidgetRef ref,
+    ScheduleInfo? schedule,
+  ) async {
+    HapticFeedback.mediumImpact();
+    final ok = await ref.read(checkinProvider.notifier).startPatrolSession(schedule);
+    if (!context.mounted) return;
+
+    if (ok) {
+      final active = ref.read(homeDashboardProvider).activeAttendance;
+      if (active != null) {
+        LocationTrackingService.instance.startTracking(attendanceId: active.id);
+      }
+      ref.read(profileProvider.notifier).loadProfileAndTraceData();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AppColors.success,
+          content: Text('✓ Patroli dimulai! Live GPS Tracking kini aktif.'),
+        ),
+      );
+    } else {
+      final err = ref.read(checkinProvider).errorMessage;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.danger,
+          content: Text(err ?? 'Gagal memulai sesi patroli.'),
+        ),
+      );
+    }
+  }
 
   void _handleCheckout(BuildContext context, WidgetRef ref, int attendanceId) {
     HapticFeedback.mediumImpact();
@@ -38,16 +66,16 @@ class HomeScreen extends ConsumerWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Row(
           children: [
-            Icon(Icons.logout_rounded, color: AppColors.danger, size: 26),
+            Icon(Icons.stop_circle_outlined, color: AppColors.danger, size: 26),
             SizedBox(width: 10),
             Text(
-              'Selesai Dinas Piket?',
+              'Selesai Patroli?',
               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
             ),
           ],
         ),
         content: const Text(
-          'Apakah Anda yakin ingin mengakhiri shift dinas hari ini? Layanan pelacakan GPS dinas akan dimatikan otomatis demi privasi.',
+          'Apakah Anda yakin ingin mengakhiri sesi patroli saat ini? Layanan pelacakan GPS akan dimatikan otomatis.',
           style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
         ),
         actions: [
@@ -66,8 +94,9 @@ class HomeScreen extends ConsumerWidget {
               LocationTrackingService.instance.stopTracking();
               await ref.read(checkinProvider.notifier).performCheckout(attendanceId);
               ref.read(homeDashboardProvider.notifier).refresh();
+              ref.read(profileProvider.notifier).loadProfileAndTraceData();
             },
-            child: const Text('Ya, Selesai Piket'),
+            child: const Text('Ya, Selesai Patroli'),
           ),
         ],
       ),
@@ -418,7 +447,6 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
     final homeState = ref.watch(homeDashboardProvider);
-    final emergencyState = ref.watch(emergencyProvider);
     final user = authState.user;
     final isPiketActive = homeState.isPiketActive;
     final schedule = homeState.todaySchedule;
@@ -521,10 +549,6 @@ class HomeScreen extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             children: [
-                // 0. Active Emergency SOS Banner (Two-Way Lifecycle)
-                if (emergencyState.isActive)
-                  _buildActiveEmergencyBanner(context, ref, emergencyState),
-
                 // 1. Personnel Profile Card (Shipora Fleet & Patrol Style)
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -633,7 +657,7 @@ class HomeScreen extends ConsumerWidget {
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
-                                        isPiketActive ? 'DINAS AKTIF (GPS ON)' : 'SIAGA STANDBY',
+                                        isPiketActive ? 'PATROLI AKTIF (GPS ON)' : 'OFFLINE',
                                         style: TextStyle(
                                           color: isPiketActive ? AppColors.success : AppColors.textMuted,
                                           fontSize: 10,
@@ -839,7 +863,7 @@ class HomeScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${schedule?.postName ?? "Pos Pendopo Indramayu"} (Radius Geofencing ≤ 150m)',
+                                  'Sektor ${schedule?.postName ?? "Pos Pendopo Indramayu"}',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -857,18 +881,17 @@ class HomeScreen extends ConsumerWidget {
 
                 const SizedBox(height: 18),
 
-                // 4. Action Grid (Check-in, Laporan, Tilok)
+                // 4. Action Grid (Mulai/Selesai Patroli & Buat Laporan)
                 Row(
                   children: [
-                    // Tombol Presensi / Selesai Dinas
+                    // Tombol Mulai / Selesai Patroli
                     Expanded(
                       child: GestureDetector(
                         onTap: () {
-                          HapticFeedback.lightImpact();
                           if (isPiketActive) {
                             _handleCheckout(context, ref, homeState.activeAttendance!.id);
                           } else {
-                            ref.read(bottomNavIndexProvider.notifier).state = 2; // Jump to Absen Tab
+                            _handleStartPatrol(context, ref, schedule);
                           }
                         },
                         child: Container(
@@ -900,14 +923,14 @@ class HomeScreen extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Icon(
-                                  isPiketActive ? Icons.logout_rounded : Icons.login_rounded,
+                                  isPiketActive ? Icons.stop_rounded : Icons.play_arrow_rounded,
                                   color: isPiketActive ? AppColors.danger : AppColors.primaryDark,
                                   size: 24,
                                 ),
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                isPiketActive ? 'Selesai Dinas' : 'Presensi Piket',
+                                isPiketActive ? 'Selesai Patroli' : 'Mulai Patroli',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w900,
@@ -916,7 +939,7 @@ class HomeScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                isPiketActive ? 'Check-out & Stop GPS' : 'Geofencing ≤ 150m',
+                                isPiketActive ? 'Hentikan Live GPS' : 'Aktifkan Live GPS',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -941,7 +964,7 @@ class HomeScreen extends ConsumerWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 backgroundColor: AppColors.warning,
-                                content: Text('Lakukan presensi piket dinas terlebih dahulu sebelum mengirim laporan!'),
+                                content: Text('Tekan "Mulai Patroli" terlebih dahulu sebelum mengirim laporan lapangan!'),
                               ),
                             );
                             return;
@@ -1199,14 +1222,8 @@ class HomeScreen extends ConsumerWidget {
 
                 const SizedBox(height: 22),
 
-                // 7. Tombol Darurat SOS Siaga Satu Sentuhan (Hanya aktif saat piket dinas)
-                if (isPiketActive) ...[
-                  const SosButtonWidget(),
-                  const SizedBox(height: 16),
-                ],
-
                 const Text(
-                  'Sistem Pemantauan Penjagaan & Laporan Lapangan Satpol PP Kab. Indramayu',
+                  'Sistem Pemantauan Patroli & Laporan Lapangan Satpol PP Kab. Indramayu',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 10, color: AppColors.textMuted),
                 ),
@@ -1214,195 +1231,6 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildActiveEmergencyBanner(
-    BuildContext context,
-    WidgetRef ref,
-    EmergencyState emergencyState,
-  ) {
-    final timeStr = emergencyState.triggeredAt != null
-        ? DateFormat('HH:mm').format(emergencyState.triggeredAt!)
-        : 'Baru saja';
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.danger,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.danger.withOpacity(0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.warning_amber_rounded,
-                  color: AppColors.danger,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Text(
-                          '🚨 SINYAL SOS AKTIF',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '$timeStr WIB',
-                            style: const TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Peringatan darurat telah disiarkan ke Command Center Mako Satpol PP Indramayu.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.white70,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primaryDark,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-              ),
-              onPressed: emergencyState.isResolving
-                  ? null
-                  : () {
-                      _showResolveEmergencyDialog(context, ref);
-                    },
-              icon: emergencyState.isResolving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryDark),
-                    )
-                  : const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 18),
-              label: Text(
-                emergencyState.isResolving ? 'Memproses...' : 'Tandai Situasi Aman / Batalkan SOS',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.primaryDark,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showResolveEmergencyDialog(BuildContext context, WidgetRef ref) {
-    HapticFeedback.lightImpact();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Row(
-          children: [
-            Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 26),
-            SizedBox(width: 10),
-            Text(
-              'Situasi Lapangan Aman?',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
-            ),
-          ],
-        ),
-        content: const Text(
-          'Apakah kondisi darurat di lapangan telah berhasil dikendalikan? Tindakan ini akan mengupdate status sinyal SOS di Layar Admin Mako menjadi SELESAI / AMAN.',
-          style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Kembali Siaga'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.success,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              final ok = await ref.read(emergencyProvider.notifier).resolveEmergency();
-              if (context.mounted) {
-                if (ok) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      backgroundColor: AppColors.success,
-                      content: Text('✓ Status darurat telah diselesaikan. Situasi kembali kondusif.'),
-                    ),
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: AppColors.danger,
-                      content: Text('Gagal menyelesaikan SOS: ${ref.read(emergencyProvider).errorMessage}'),
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Ya, Situasi Aman'),
-          ),
-        ],
       ),
     );
   }

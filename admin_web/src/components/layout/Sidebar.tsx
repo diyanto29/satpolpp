@@ -38,7 +38,6 @@ export default function Sidebar({ onOpenScheduleModal }: SidebarProps) {
 
   const mainNavItems = [
     { href: "/", label: "Live Tracking", icon: Radio, badge: "Live", badgeColor: "bg-emerald-500 text-white" },
-    { href: "/kehadiran", label: "Rekap Kehadiran", icon: CheckCircle2, badge: "SPJ", badgeColor: "bg-blue-600 text-white" },
     { href: "/jadwal", label: "Piket & Roster", icon: CalendarDays },
     { href: "/tilok", label: "Target Tilok", icon: MapPin },
   ];

@@ -9,8 +9,8 @@ import ScheduleModal from "@/components/schedule/ScheduleModal";
 import ReportModal from "@/components/reports/ReportModal";
 import { Personnel, initialPersonnelList } from "@/types/personnel";
 import { ActivityReport } from "@/types/database";
-import { fetchActivityReports, subscribeToEmergencyAlerts } from "@/lib/supabase/services";
-import { Users, Clock, MapPin, AlertCircle, Eye, AlertTriangle, X, ShieldAlert } from "lucide-react";
+import { fetchActivityReports } from "@/lib/supabase/services";
+import { Users, Clock, MapPin, AlertCircle, Eye } from "lucide-react";
 
 // Dynamic import for Leaflet map to prevent SSR window error
 const LiveMap = dynamic(() => import("@/components/monitoring/LiveMap"), {
@@ -29,29 +29,9 @@ export default function DashboardPage() {
   const [selectedPersonnel, setSelectedPersonnel] = useState<Personnel>(initialPersonnelList[0]);
   const [isFollowMode, setIsFollowMode] = useState(true);
   const [reports, setReports] = useState<ActivityReport[]>([]);
-  const [emergencyAlert, setEmergencyAlert] = useState<{
-    latitude: number;
-    longitude: number;
-    message: string;
-    time: string;
-  } | null>(null);
 
   useEffect(() => {
     fetchActivityReports().then((data) => setReports(data));
-
-    // Listen to real-time SOS alerts from officers via Supabase Realtime
-    const unsubscribeEmergency = subscribeToEmergencyAlerts((newAlert) => {
-      setEmergencyAlert({
-        latitude: newAlert.latitude,
-        longitude: newAlert.longitude,
-        message: newAlert.message || "Personil butuh bantuan segera!",
-        time: new Date().toLocaleTimeString("id-ID"),
-      });
-    });
-
-    return () => {
-      unsubscribeEmergency();
-    };
   }, []);
 
   return (
@@ -68,37 +48,6 @@ export default function DashboardPage() {
 
         {/* Scrollable Main Workspace */}
         <main className="flex-1 p-6 sm:p-8 max-w-[1550px] w-full mx-auto space-y-6">
-          
-          {/* Real-time Emergency SOS Alert Banner */}
-          {emergencyAlert && (
-            <div className="bg-rose-500 text-white p-4 sm:p-5 rounded-3xl shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pulse border-2 border-rose-400">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-white text-rose-600 flex items-center justify-center font-black flex-shrink-0">
-                  <ShieldAlert className="w-6 h-6 animate-bounce" />
-                </div>
-                <div>
-                  <div className="font-black text-sm tracking-wide flex items-center gap-2">
-                    <span>🚨 SINYAL SOS DARURAT DITERIMA!</span>
-                    <span className="text-xs bg-rose-700/80 px-2 py-0.5 rounded-full font-mono">
-                      {emergencyAlert.time} WIB
-                    </span>
-                  </div>
-                  <p className="text-xs text-rose-100 font-medium mt-0.5">
-                    {emergencyAlert.message} • Koordinat: {emergencyAlert.latitude.toFixed(6)}, {emergencyAlert.longitude.toFixed(6)}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 self-end sm:self-auto">
-                <button
-                  onClick={() => setEmergencyAlert(null)}
-                  className="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-4 py-2 rounded-full transition-all cursor-pointer"
-                >
-                  Tutup Notifikasi
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* 4 Stat Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Card 1 */}
@@ -108,7 +57,7 @@ export default function DashboardPage() {
             >
               <div className="flex items-center justify-between text-slate-400 mb-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Personil Aktif Dinas
+                  Personil Sedang Patroli
                 </span>
                 <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
                   <Users className="w-4 h-4" />
@@ -291,17 +240,17 @@ export default function DashboardPage() {
                       <div className="font-extrabold text-slate-900">Bripka Dedi Supriyadi</div>
                       <div className="text-[10px] text-slate-400 font-normal">Danru Regu 1 (Pos Mako)</div>
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-slate-800">Posko Mako Satpol PP Indramayu</td>
+                    <td className="py-3.5 px-4 font-bold text-slate-800">Sektor Patroli Indramayu Kota</td>
                     <td className="py-3.5 px-4 text-slate-600">
-                      Check-in Dinas Geofencing • 6 Personil Siaga Markas
+                      Mulai Patroli Lapangan • 6 Personil Regu 1 Bergerak
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 font-bold text-[10px] border border-blue-100">
-                        Check-in Sah
+                        Patroli Aktif
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-right">
-                      <span className="text-[10px] text-slate-400 font-medium">Geofence 42m</span>
+                      <span className="text-[10px] text-slate-400 font-medium">Live GPS Aktif</span>
                     </td>
                   </tr>
                 </tbody>

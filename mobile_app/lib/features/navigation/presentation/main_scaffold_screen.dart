@@ -2,22 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../attendance/presentation/attendance_screen.dart';
-import '../../attendance/providers/attendance_provider.dart';
 import '../../home/presentation/home_screen.dart';
+import '../../home/providers/home_provider.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../schedule/presentation/schedule_screen.dart';
+import '../../timeline/presentation/timeline_screen.dart';
 
 // ============================================================================
 // [SKRIPSI - BAB 3 & 4] ROOT BOTTOM NAVIGATION SCAFFOLD (Mobile Android)
 // ============================================================================
-// Mengimplementasikan Navigation Bawah Sesuai Design System "Shipora Fleet":
-// 1. Tab 0: Home (Beranda & Monitoring Operasional Realtime)
-// 2. Tab 1: Jadwal (Piket Roster 8 Regu & Kalender)
-// 3. Tab 2: Absen (Presensi Posko Geofencing & Riwayat Log Absensi)
-// 4. Tab 3: Profile (Profil Personil, Metrik Kinerja & Jejak Riwayat Pekerjaan)
-// Menggunakan Offstage agar hanya tab aktif yang di-layout, menghindari
-// hasSize assertion error pada IndexedStack dengan constraint tak terdefinisi.
+// Fokus Utama: Monitoring Patroli & Pelaporan Lapangan (4 Tab):
+// 1. Tab 0: Home (Mulai/Selesai Patroli, Live GPS & Buat Laporan)
+// 2. Tab 1: Jadwal (Roster 8 Regu & Target Tilok Harian)
+// 3. Tab 2: Linimasa (Riwayat Patroli, Rute & Laporan Kegiatan Pribadi)
+// 4. Tab 3: Profil (Identitas Personil, Statistik Patroli & Logout)
 
 final bottomNavIndexProvider = StateProvider<int>((ref) => 0);
 
@@ -27,13 +25,13 @@ class MainScaffoldScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = ref.watch(bottomNavIndexProvider);
-    final attendanceState = ref.watch(attendanceProvider);
-    final isCheckedIn = attendanceState.isCheckedIn;
+    final homeState = ref.watch(homeDashboardProvider);
+    final isPatrolActive = homeState.isPiketActive;
 
     final screens = const [
       HomeScreen(),
       ScheduleScreen(),
-      AttendanceScreen(),
+      TimelineScreen(),
       ProfileScreen(),
     ];
 
@@ -85,11 +83,11 @@ class MainScaffoldScreen extends ConsumerWidget {
                   context,
                   ref,
                   index: 2,
-                  label: 'Absen & Log',
-                  icon: Icons.fingerprint_rounded,
-                  iconOutlined: Icons.fingerprint_rounded,
+                  label: 'Linimasa',
+                  icon: Icons.timeline_rounded,
+                  iconOutlined: Icons.timeline_rounded,
                   isSelected: currentIndex == 2,
-                  badge: isCheckedIn ? 'ON' : null,
+                  badge: isPatrolActive ? 'ON' : null,
                   badgeColor: AppColors.success,
                 ),
                 _buildNavItem(
