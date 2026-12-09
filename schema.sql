@@ -369,17 +369,20 @@ END $$;
 -- DATA AWAL LENGKAP KABUPATEN INDRAMAYU (SEEDER RESMI)
 -- ==============================================================
 
--- 1. Insert 8 Regu Satpol PP Indramayu
-INSERT INTO teams (name, description) VALUES
-('Regu 1', 'Regu Operasional 1 Satpol PP Indramayu'),
-('Regu 2', 'Regu Operasional 2 Satpol PP Indramayu'),
-('Regu 3', 'Regu Operasional 3 Satpol PP Indramayu'),
-('Regu 4', 'Regu Operasional 4 Satpol PP Indramayu'),
-('Regu 5', 'Regu Operasional 5 Satpol PP Indramayu'),
-('Regu 6', 'Regu Operasional 6 Satpol PP Indramayu'),
-('Regu 7', 'Regu Operasional 7 Satpol PP Indramayu'),
-('Regu 8', 'Regu Operasional 8 Satpol PP Indramayu')
-ON CONFLICT DO NOTHING;
+-- 1. Insert 8 Regu Satpol PP Indramayu (Idempotent tanpa duplikasi)
+INSERT INTO teams (name, description)
+SELECT v.name, v.description
+FROM (VALUES
+  ('Regu 1', 'Regu Operasional 1 Satpol PP Indramayu'),
+  ('Regu 2', 'Regu Operasional 2 Satpol PP Indramayu'),
+  ('Regu 3', 'Regu Operasional 3 Satpol PP Indramayu'),
+  ('Regu 4', 'Regu Operasional 4 Satpol PP Indramayu'),
+  ('Regu 5', 'Regu Operasional 5 Satpol PP Indramayu'),
+  ('Regu 6', 'Regu Operasional 6 Satpol PP Indramayu'),
+  ('Regu 7', 'Regu Operasional 7 Satpol PP Indramayu'),
+  ('Regu 8', 'Regu Operasional 8 Satpol PP Indramayu')
+) AS v(name, description)
+WHERE NOT EXISTS (SELECT 1 FROM teams t WHERE t.name = v.name);
 
 -- 2. Insert Master Jabatan Kedinasan
 INSERT INTO positions (title, role, department, description) VALUES
@@ -392,25 +395,31 @@ INSERT INTO positions (title, role, department, description) VALUES
 ON CONFLICT (title) DO NOTHING;
 
 -- 3. Insert Pos Penjagaan Resmi di Indramayu (Tunggal: Pos Pendopo)
-INSERT INTO post_locations (name, address, latitude, longitude, radius_meters) VALUES
-('Pos Pendopo Indramayu', 'Alun-Alun Indramayu, Jl. Mayjen Sutoyo No. 1', -6.32620000, 108.32350000, 150)
-ON CONFLICT DO NOTHING;
+INSERT INTO post_locations (name, address, latitude, longitude, radius_meters)
+SELECT 'Pos Pendopo Indramayu', 'Alun-Alun Indramayu, Jl. Mayjen Sutoyo No. 1', -6.32620000, 108.32350000, 150
+WHERE NOT EXISTS (SELECT 1 FROM post_locations WHERE name = 'Pos Pendopo Indramayu');
 
 -- 4. Insert Titik Lokasi (Tilok) Target Patroli Wilayah Indramayu
-INSERT INTO patrol_checkpoints (name, latitude, longitude, radius_meters, description) VALUES
-('Tilok 1: Taman Cimanuk', -6.32800000, 108.32250000, 60, 'Area publik bantaran Kali Cimanuk & kuliner'),
-('Tilok 2: Pasar Baru Indramayu', -6.34170000, 108.32980000, 80, 'Pantauan penertiban PKL trotoar Jl. Sudirman'),
-('Tilok 3: Sport Centre Singalodra', -6.34500000, 108.32300000, 70, 'Pusat olahraga & keramaian pemuda'),
-('Tilok 4: Bundaran Simpang Lima', -6.35270000, 108.32500000, 70, 'Tugu Mangga, pantauan reklame liar & trantibum')
-ON CONFLICT DO NOTHING;
+INSERT INTO patrol_checkpoints (name, latitude, longitude, radius_meters, description)
+SELECT v.name, v.latitude, v.longitude, v.radius_meters, v.description
+FROM (VALUES
+  ('Tilok 1: Taman Cimanuk', -6.32800000, 108.32250000, 60, 'Area publik bantaran Kali Cimanuk & kuliner'),
+  ('Tilok 2: Pasar Baru Indramayu', -6.34170000, 108.32980000, 80, 'Pantauan penertiban PKL trotoar Jl. Sudirman'),
+  ('Tilok 3: Sport Centre Singalodra', -6.34500000, 108.32300000, 70, 'Pusat olahraga & keramaian pemuda'),
+  ('Tilok 4: Bundaran Simpang Lima', -6.35270000, 108.32500000, 70, 'Tugu Mangga, pantauan reklame liar & trantibum')
+) AS v(name, latitude, longitude, radius_meters, description)
+WHERE NOT EXISTS (SELECT 1 FROM patrol_checkpoints p WHERE p.name = v.name);
 
--- 5. Insert 2 Shift Kerja Dinas
-INSERT INTO shifts (name, start_time, end_time) VALUES
-('Shift Pagi', '08:00:00', '20:00:00'),
-('Shift Malam', '20:00:00', '08:00:00')
-ON CONFLICT DO NOTHING;
+-- 5. Insert 2 Shift Kerja Dinas (Idempotent)
+INSERT INTO shifts (name, start_time, end_time)
+SELECT v.name, v.start_time::TIME, v.end_time::TIME
+FROM (VALUES
+  ('Shift Pagi', '08:00:00', '20:00:00'),
+  ('Shift Malam', '20:00:00', '08:00:00')
+) AS v(name, start_time, end_time)
+WHERE NOT EXISTS (SELECT 1 FROM shifts s WHERE s.name = v.name);
 
--- 6. Insert Akun Master & Personil Lengkap
+-- 6. Insert Akun Master & Personil Lengkap (Dinamis lookup team_id, anti-FK error)
 -- Termasuk Akun Master Resmi: satpolpp883@gmail.com
 INSERT INTO users (team_id, nip, name, email, phone, role, position_title, invite_status, is_active) VALUES
 -- Akun Master Admin Utama (Google SSO)
@@ -419,25 +428,25 @@ INSERT INTO users (team_id, nip, name, email, phone, role, position_title, invit
 (NULL, '198001012005011001', 'Komandan Mako Indramayu', 'komandan.mako@indramayukab.go.id', '081122334456', 'admin', 'Komandan Mako Indramayu', 'active', true),
 (NULL, '197505052000031002', 'Drs. H. Kasatpol PP, M.Si', 'kasatpolpp@indramayukab.go.id', '081122334457', 'pimpinan', 'Kepala Satuan Polisi Pamong Praja', 'active', true),
 -- Regu 1
-(1, '199001012015011001', 'Bripka Hendra Gunawan', 'hendra.gunawan@indramayukab.go.id', '081234567801', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
-(1, '199202022016021002', 'Briptu Agus Santoso, S.AP', 'agus.santoso@indramayukab.go.id', '081234567802', 'anggota', 'Anggota Patroli Reaksi Cepat', 'active', true),
-(1, '199303032017031003', 'Bripka Dedi Supriyadi', 'dedi.supriyadi@indramayukab.go.id', '081234567803', 'anggota', 'Anggota Siaga Posko Pendopo', 'active', true),
-(1, '199404042018041004', 'Bripda Dani Ramdani', 'dani.ramdani@indramayukab.go.id', '081234567804', 'anggota', 'Anggota Patroli Reaksi Cepat', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 1' LIMIT 1), '199001012015011001', 'Bripka Hendra Gunawan', 'hendra.gunawan@indramayukab.go.id', '081234567801', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 1' LIMIT 1), '199202022016021002', 'Briptu Agus Santoso, S.AP', 'agus.santoso@indramayukab.go.id', '081234567802', 'anggota', 'Anggota Patroli Reaksi Cepat', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 1' LIMIT 1), '199303032017031003', 'Bripka Dedi Supriyadi', 'dedi.supriyadi@indramayukab.go.id', '081234567803', 'anggota', 'Anggota Siaga Posko Pendopo', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 1' LIMIT 1), '199404042018041004', 'Bripda Dani Ramdani', 'dani.ramdani@indramayukab.go.id', '081234567804', 'anggota', 'Anggota Patroli Reaksi Cepat', 'active', true),
 -- Regu 2
-(2, '199105052015021005', 'Bripka Dedi Kurniawan', 'dedi.kurniawan@indramayukab.go.id', '081234567805', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
-(2, '199306062016031006', 'Briptu Iwan Setiawan', 'iwan.setiawan@indramayukab.go.id', '081234567806', 'anggota', 'Anggota Patroli Reaksi Cepat', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 2' LIMIT 1), '199105052015021005', 'Bripka Dedi Kurniawan', 'dedi.kurniawan@indramayukab.go.id', '081234567805', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 2' LIMIT 1), '199306062016031006', 'Briptu Iwan Setiawan', 'iwan.setiawan@indramayukab.go.id', '081234567806', 'anggota', 'Anggota Patroli Reaksi Cepat', 'active', true),
 -- Regu 3
-(3, '199207072017041007', 'Bripka Fajar Siddiq', 'fajar.siddiq@indramayukab.go.id', '081234567807', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 3' LIMIT 1), '199207072017041007', 'Bripka Fajar Siddiq', 'fajar.siddiq@indramayukab.go.id', '081234567807', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
 -- Regu 4
-(4, '199308082018051008', 'Bripka Gunawan', 'gunawan@indramayukab.go.id', '081234567808', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 4' LIMIT 1), '199308082018051008', 'Bripka Gunawan', 'gunawan@indramayukab.go.id', '081234567808', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
 -- Regu 5
-(5, '199409092019061009', 'Bripka Hari Prasetyo', 'hari.prasetyo@indramayukab.go.id', '081234567809', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 5' LIMIT 1), '199409092019061009', 'Bripka Hari Prasetyo', 'hari.prasetyo@indramayukab.go.id', '081234567809', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
 -- Regu 6
-(6, '199510102020071010', 'Bripka Indra Wijaya', 'indra.wijaya@indramayukab.go.id', '081234567810', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 6' LIMIT 1), '199510102020071010', 'Bripka Indra Wijaya', 'indra.wijaya@indramayukab.go.id', '081234567810', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
 -- Regu 7
-(7, '199611112021081011', 'Bripka Joko Susilo', 'joko.susilo@indramayukab.go.id', '081234567811', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
+((SELECT id FROM teams WHERE name = 'Regu 7' LIMIT 1), '199611112021081011', 'Bripka Joko Susilo', 'joko.susilo@indramayukab.go.id', '081234567811', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true),
 -- Regu 8
-(8, '199712122022091012', 'Bripka Krisna Bayu', 'krisna.bayu@indramayukab.go.id', '081234567812', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true)
+((SELECT id FROM teams WHERE name = 'Regu 8' LIMIT 1), '199712122022091012', 'Bripka Krisna Bayu', 'krisna.bayu@indramayukab.go.id', '081234567812', 'anggota', 'Komandan Regu (Danru) Patroli', 'active', true)
 ON CONFLICT (nip) DO UPDATE SET 
   email = EXCLUDED.email,
   name = EXCLUDED.name,
@@ -445,12 +454,23 @@ ON CONFLICT (nip) DO UPDATE SET
   position_title = EXCLUDED.position_title,
   is_active = EXCLUDED.is_active;
 
--- 7. Insert Roster Jadwal Contoh Hari Ini & Esok (Pos Pendopo Indramayu)
-INSERT INTO schedules (schedule_date, team_id, shift_id, post_location_id, notes) VALUES
-(CURRENT_DATE, 1, 1, 1, 'Piket Pagi Pos Pendopo Indramayu - Patroli Wilayah Kota'),
-(CURRENT_DATE, 2, 2, 1, 'Piket Malam Pos Pendopo Indramayu - Patroli Trantibum & Miras'),
-(CURRENT_DATE + 1, 3, 1, 1, 'Piket Pagi Pos Pendopo Indramayu'),
-(CURRENT_DATE + 1, 4, 2, 1, 'Piket Malam Pos Pendopo Indramayu')
+-- 7. Insert Roster Jadwal Contoh Hari Ini & Esok (Dinamis lookup ID, anti-FK error)
+INSERT INTO schedules (schedule_date, team_id, shift_id, post_location_id, notes)
+SELECT
+  v.sched_date,
+  t.id,
+  s.id,
+  p.id,
+  v.notes
+FROM (VALUES
+  (CURRENT_DATE, 'Regu 1', 'Shift Pagi', 'Piket Pagi Pos Pendopo Indramayu - Patroli Wilayah Kota'),
+  (CURRENT_DATE, 'Regu 2', 'Shift Malam', 'Piket Malam Pos Pendopo Indramayu - Patroli Trantibum & Miras'),
+  (CURRENT_DATE + 1, 'Regu 3', 'Shift Pagi', 'Piket Pagi Pos Pendopo Indramayu'),
+  (CURRENT_DATE + 1, 'Regu 4', 'Shift Malam', 'Piket Malam Pos Pendopo Indramayu')
+) AS v(sched_date, team_name, shift_name, notes)
+JOIN teams t ON t.name = v.team_name
+JOIN shifts s ON s.name = v.shift_name
+JOIN post_locations p ON p.name = 'Pos Pendopo Indramayu'
 ON CONFLICT (schedule_date, team_id, shift_id) DO NOTHING;
 
 -- 8. Insert Presensi Contoh untuk Regu 1 (Sedang Aktif Hari Ini)
