@@ -155,6 +155,7 @@ class HomeDashboardState {
     bool? isLoading,
     ScheduleInfo? todaySchedule,
     AttendanceInfo? activeAttendance,
+    bool clearActiveAttendance = false,
     List<ReportItem>? recentReports,
     String? errorMessage,
     double? liveLat,
@@ -165,7 +166,9 @@ class HomeDashboardState {
     return HomeDashboardState(
       isLoading: isLoading ?? this.isLoading,
       todaySchedule: todaySchedule ?? this.todaySchedule,
-      activeAttendance: activeAttendance ?? this.activeAttendance,
+      activeAttendance: clearActiveAttendance
+          ? null
+          : (activeAttendance ?? this.activeAttendance),
       recentReports: recentReports ?? this.recentReports,
       errorMessage: errorMessage ?? this.errorMessage,
       liveLat: liveLat ?? this.liveLat,
@@ -286,6 +289,7 @@ class HomeDashboardNotifier extends StateNotifier<HomeDashboardState> {
         isLoading: false,
         todaySchedule: schedule,
         activeAttendance: attendance,
+        clearActiveAttendance: attendance == null,
         recentReports: reports,
       );
     } catch (e) {
@@ -311,7 +315,10 @@ class HomeDashboardNotifier extends StateNotifier<HomeDashboardState> {
   }
 
   void setActiveAttendance(AttendanceInfo? attendance) {
-    state = state.copyWith(activeAttendance: attendance);
+    state = state.copyWith(
+      activeAttendance: attendance,
+      clearActiveAttendance: attendance == null,
+    );
   }
 }
 

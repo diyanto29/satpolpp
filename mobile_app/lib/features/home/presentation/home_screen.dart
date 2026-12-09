@@ -87,14 +87,33 @@ class HomeScreen extends ConsumerWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.danger,
               foregroundColor: Colors.white,
+              minimumSize: const Size(0, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             onPressed: () async {
               Navigator.pop(ctx);
               LocationTrackingService.instance.stopTracking();
-              await ref.read(checkinProvider.notifier).performCheckout(attendanceId);
-              ref.read(homeDashboardProvider.notifier).refresh();
+              final ok = await ref.read(checkinProvider.notifier).performCheckout(attendanceId);
+              await ref.read(homeDashboardProvider.notifier).refresh();
               ref.read(profileProvider.notifier).loadProfileAndTraceData();
+              if (!context.mounted) return;
+              if (ok) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    backgroundColor: AppColors.success,
+                    content: Text('✓ Sesi patroli selesai. Live GPS dihentikan.'),
+                  ),
+                );
+              } else {
+                final err = ref.read(checkinProvider).errorMessage;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: AppColors.danger,
+                    content: Text(err ?? 'Gagal mengakhiri sesi patroli.'),
+                  ),
+                );
+              }
             },
             child: const Text('Ya, Selesai Patroli'),
           ),
@@ -447,8 +466,10 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
     final homeState = ref.watch(homeDashboardProvider);
+    final checkinState = ref.watch(checkinProvider);
     final user = authState.user;
     final isPiketActive = homeState.isPiketActive;
+    final isPatrolBusy = checkinState.isLoading;
     final schedule = homeState.todaySchedule;
 
     return Scaffold(
@@ -887,68 +908,89 @@ class HomeScreen extends ConsumerWidget {
                     // Tombol Mulai / Selesai Patroli
                     Expanded(
                       child: GestureDetector(
-                        onTap: () {
-                          if (isPiketActive) {
-                            _handleCheckout(context, ref, homeState.activeAttendance!.id);
-                          } else {
-                            _handleStartPatrol(context, ref, schedule);
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: isPiketActive ? Colors.white : AppColors.primaryYellow,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: isPiketActive ? AppColors.danger.withOpacity(0.5) : AppColors.primaryYellow,
-                              width: 1.5,
+                        onTap: isPatrolBusy
+                            ? null
+                            : () {
+                                if (isPiketActive) {
+                                  _handleCheckout(context, ref, homeState.activeAttendance!.id);
+                                } else {
+                                  _handleStartPatrol(context, ref, schedule);
+                                }
+                              },
+                        child: AnimatedOpacity(
+                          opacity: isPatrolBusy ? 0.78 : 1.0,
+                          duration: const Duration(milliseconds: 180),
+                          child: Container(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: isPiketActive ? Colors.white : AppColors.primaryYellow,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: isPiketActive ? AppColors.danger.withOpacity(0.5) : AppColors.primaryYellow,
+                                width: 1.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: (isPiketActive ? AppColors.danger : AppColors.primaryYellow).withOpacity(0.2),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (isPiketActive ? AppColors.danger : AppColors.primaryYellow).withOpacity(0.2),
-                                blurRadius: 14,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: isPiketActive
-                                      ? AppColors.danger.withOpacity(0.12)
-                                      : AppColors.primaryDark.withOpacity(0.12),
-                                  borderRadius: BorderRadius.circular(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: isPiketActive
+                                        ? AppColors.danger.withOpacity(0.12)
+                                        : AppColors.primaryDark.withOpacity(0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: isPatrolBusy
+                                      ? SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color: isPiketActive
+                                                ? AppColors.danger
+                                                : AppColors.primaryDark,
+                                          ),
+                                        )
+                                      : Icon(
+                                          isPiketActive ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                                          color: isPiketActive ? AppColors.danger : AppColors.primaryDark,
+                                          size: 24,
+                                        ),
                                 ),
-                                child: Icon(
-                                  isPiketActive ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                                  color: isPiketActive ? AppColors.danger : AppColors.primaryDark,
-                                  size: 24,
+                                const SizedBox(height: 12),
+                                Text(
+                                  isPatrolBusy
+                                      ? (isPiketActive ? 'Mengakhiri...' : 'Memulai...')
+                                      : (isPiketActive ? 'Selesai Patroli' : 'Mulai Patroli'),
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w900,
+                                    color: isPiketActive ? AppColors.danger : AppColors.primaryDark,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                isPiketActive ? 'Selesai Patroli' : 'Mulai Patroli',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w900,
-                                  color: isPiketActive ? AppColors.danger : AppColors.primaryDark,
+                                const SizedBox(height: 2),
+                                Text(
+                                  isPatrolBusy
+                                      ? 'Menyinkronkan GPS...'
+                                      : (isPiketActive ? 'Hentikan Live GPS' : 'Aktifkan Live GPS'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: isPiketActive
+                                        ? AppColors.danger.withOpacity(0.8)
+                                        : AppColors.primaryDark.withOpacity(0.7),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                isPiketActive ? 'Hentikan Live GPS' : 'Aktifkan Live GPS',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: isPiketActive
-                                      ? AppColors.danger.withOpacity(0.8)
-                                      : AppColors.primaryDark.withOpacity(0.7),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

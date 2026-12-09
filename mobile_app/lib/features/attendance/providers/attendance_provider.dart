@@ -120,6 +120,7 @@ class AttendanceState {
   AttendanceState copyWith({
     bool? isCheckedIn,
     AttendanceRecord? activeAttendance,
+    bool clearActiveAttendance = false,
     List<AttendanceRecord>? attendanceHistory,
     double? distanceToPost,
     bool? isInsideGeofence,
@@ -134,7 +135,9 @@ class AttendanceState {
   }) {
     return AttendanceState(
       isCheckedIn: isCheckedIn ?? this.isCheckedIn,
-      activeAttendance: activeAttendance ?? this.activeAttendance,
+      activeAttendance: clearActiveAttendance
+          ? null
+          : (activeAttendance ?? this.activeAttendance),
       attendanceHistory: attendanceHistory ?? this.attendanceHistory,
       distanceToPost: distanceToPost ?? this.distanceToPost,
       isInsideGeofence: isInsideGeofence ?? this.isInsideGeofence,
@@ -222,6 +225,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       state = state.copyWith(
         isCheckedIn: activeRec != null,
         activeAttendance: activeRec,
+        clearActiveAttendance: activeRec == null,
         attendanceHistory: history,
         isLoading: false,
       );
@@ -230,7 +234,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
       final mockHistory = _generateMockAttendanceHistory(userId);
       state = state.copyWith(
         isCheckedIn: false,
-        activeAttendance: null,
+        clearActiveAttendance: true,
         attendanceHistory: mockHistory,
         isLoading: false,
       );
@@ -401,7 +405,7 @@ class AttendanceNotifier extends StateNotifier<AttendanceState> {
     await loadAttendanceData();
     state = state.copyWith(
       isCheckedIn: false,
-      activeAttendance: null,
+      clearActiveAttendance: true,
       isLoading: false,
     );
     return true;

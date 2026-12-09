@@ -199,13 +199,14 @@ class CheckinNotifier extends StateNotifier<CheckinState> {
         return false;
       }
 
-      // 2. Ambil koordinat awal patroli (dengan fallback aman jika GPS indoor lambat)
+      // 2. Ambil koordinat awal patroli (gunakan lastKnown agar cepat, fallback GPS timeout 3 detik)
       double startLat = schedule?.postLat ?? -6.3262;
       double startLng = schedule?.postLng ?? 108.3235;
       try {
-        final pos = await Geolocator.getCurrentPosition(
+        Position? pos = await Geolocator.getLastKnownPosition();
+        pos ??= await Geolocator.getCurrentPosition(
           desiredAccuracy: LocationAccuracy.high,
-          timeLimit: const Duration(seconds: 10),
+          timeLimit: const Duration(seconds: 3),
         );
         if (pos.isMocked) {
           state = state.copyWith(
@@ -220,9 +221,76 @@ class CheckinNotifier extends StateNotifier<CheckinState> {
       } catch (_) {}
 
       final supabase = Supabase.instance.client;
+
+      // 3. Pastikan schedule_id benar-benar ada di tabel schedules (hindari FK error 23503)
+      int? validScheduleId;
+      if (schedule != null) {
+        final existing = await supabase
+            .from('schedules')
+            .select('id')
+            .eq('id', schedule.id)
+            .maybeSingle();
+        if (existing != null) {
+          validScheduleId = existing['id'] as int;
+        }
+      }
+
+      if (validScheduleId == null) {
+        final latest = await supabase
+            .from('schedules')
+            .select('id')
+            .order('id', ascending: false)
+            .limit(1)
+            .maybeSingle();
+        if (latest != null) {
+          validScheduleId = latest['id'] as int;
+        }
+      }
+
+      if (validScheduleId == null) {
+        // Auto-buat jadwal hari ini jika tabel schedules masih kosong
+        final todayStr = DateTime.now().toIso8601String().split('T').first;
+        final teamRow = await supabase
+            .from('teams')
+            .select('id')
+            .order('id', ascending: true)
+            .limit(1)
+            .maybeSingle();
+        final shiftRow = await supabase
+            .from('shifts')
+            .select('id')
+            .order('id', ascending: true)
+            .limit(1)
+            .maybeSingle();
+        final postRow = await supabase
+            .from('post_locations')
+            .select('id')
+            .order('id', ascending: true)
+            .limit(1)
+            .maybeSingle();
+
+        final teamId = user.teamId ?? (teamRow?['id'] as int? ?? 1);
+        final shiftId = shiftRow?['id'] as int? ?? 1;
+        final postLocationId =
+            schedule?.postLocationId ?? (postRow?['id'] as int? ?? 1);
+
+        final createdSchedule = await supabase
+            .from('schedules')
+            .insert({
+              'schedule_date': todayStr,
+              'team_id': teamId,
+              'shift_id': shiftId,
+              'post_location_id': postLocationId,
+              'notes': 'Jadwal otomatis sesi patroli mobile',
+            })
+            .select('id')
+            .single();
+        validScheduleId = createdSchedule['id'] as int;
+      }
+
       final insertData = await supabase.from('attendances').insert({
         'user_id': user.id,
-        'schedule_id': schedule?.id ?? 1,
+        'schedule_id': validScheduleId,
         'check_in_time': DateTime.now().toIso8601String(),
         'check_in_lat': startLat,
         'check_in_lng': startLng,
@@ -257,19 +325,32 @@ class CheckinNotifier extends StateNotifier<CheckinState> {
     try {
       Position? pos;
       try {
-        pos = await Geolocator.getCurrentPosition(
+        pos = await Geolocator.getLastKnownPosition();
+        pos ??= await Geolocator.getCurrentPosition(
           desiredAccuracy: LocationAccuracy.medium,
-          timeLimit: const Duration(seconds: 10),
+          timeLimit: const Duration(seconds: 3),
         );
       } catch (_) {}
 
       final supabase = Supabase.instance.client;
-      await supabase.from('attendances').update({
+      final user = ref.read(authProvider).user;
+      final payload = {
         'check_out_time': DateTime.now().toIso8601String(),
         'check_out_lat': pos?.latitude ?? -6.3262,
         'check_out_lng': pos?.longitude ?? 108.3235,
         'status': 'completed',
-      }).eq('id', attendanceId);
+      };
+
+      // Tutup seluruh sesi aktif milik user agar tidak ada sisa sesi active lama
+      if (user != null) {
+        await supabase
+            .from('attendances')
+            .update(payload)
+            .eq('user_id', user.id)
+            .eq('status', 'active');
+      } else {
+        await supabase.from('attendances').update(payload).eq('id', attendanceId);
+      }
 
       ref.read(homeDashboardProvider.notifier).setActiveAttendance(null);
 
