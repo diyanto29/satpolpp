@@ -105,8 +105,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Tahap 2: Susun Draf Laporan Terstruktur dengan Groq LLM (Llama 3.3 70B)
+    // Tahap 2: Susun Draf Laporan Terstruktur dengan Groq LLM
     const llmStart = Date.now();
+    const llmModel = process.env.GROQ_LLM_MODEL || "openai/gpt-oss-20b";
     const systemPrompt = `Anda adalah asisten pelaporan resmi Satuan Polisi Pamong Praja (Satpol PP) Kabupaten Indramayu.
 Tugas Anda: mengubah transkrip laporan suara petugas lapangan menjadi draf laporan dinas yang terstruktur, baku, ringkas, dan faktual dalam format JSON.
 
@@ -129,7 +130,7 @@ Jangan mengarang fakta atau nama orang yang tidak disebutkan dalam transkrip. Ke
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
+          model: llmModel,
           temperature: 0.2,
           response_format: { type: "json_object" },
           messages: [
@@ -187,7 +188,7 @@ Jangan mengarang fakta atau nama orang yang tidak disebutkan dalam transkrip. Ke
         draft,
         metrics: {
           stt_engine: sttEngine,
-          llm_model: "llama-3.3-70b-versatile",
+          llm_model: llmModel,
           stt_ms: sttMs,
           llm_ms: llmMs,
           total_ai_ms: Date.now() - totalStart,
