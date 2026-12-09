@@ -8,8 +8,8 @@ import SearchableSelect from "@/components/ui/SearchableSelect";
 const teamOptions = [
   { value: 1, label: "Regu 1", description: "Pos Pendopo Indramayu & Patroli Wilayah", badge: "Pos Pendopo" },
   { value: 2, label: "Regu 2", description: "Pos Pendopo Indramayu & Patroli Wilayah", badge: "Pos Pendopo" },
-  { value: 3, label: "Regu 3", description: "Pos Mako Satpol PP Indramayu", badge: "Pos Mako" },
-  { value: 4, label: "Regu 4", description: "Pos Mako Satpol PP Indramayu", badge: "Pos Mako" },
+  { value: 3, label: "Regu 3", description: "Pos Pendopo Indramayu", badge: "Pos Pendopo" },
+  { value: 4, label: "Regu 4", description: "Pos Pendopo Indramayu", badge: "Pos Pendopo" },
   { value: 5, label: "Regu 5", description: "Siaga Khusus Trantibum & Operasi", badge: "Siaga Mako" },
   { value: 6, label: "Regu 6", description: "Siaga Khusus Trantibum & Operasi", badge: "Siaga Mako" },
   { value: 7, label: "Regu 7", description: "Patroli Wilayah Kota & Titik Rawan", badge: "Patroli Kota" },

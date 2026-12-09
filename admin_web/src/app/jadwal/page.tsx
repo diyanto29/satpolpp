@@ -156,7 +156,7 @@ export default function JadwalPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                Sistem penjadwalan dinas rotasi berbasis regu di Pos Pendopo & Pos Mako Satpol PP Kabupaten Indramayu
+                Sistem penjadwalan dinas rotasi berbasis regu di Pos Pendopo Satpol PP Kabupaten Indramayu
               </p>
             </div>
 

@@ -55,14 +55,13 @@ const shiftOptions = [
 
 const postOptions = [
   { value: "1", label: "Pos Pendopo Indramayu", description: "Kediaman Dinas Bupati & Pengamanan Ring 1 Alun-Alun", badge: "Radius 150m" },
-  { value: "2", label: "Pos Mako Satpol PP", description: "Markas Komando Satpol PP Jl. RA Kartini Margadadi", badge: "Radius 150m" },
 ];
 
 const sectorCheckpoints = [
-  { id: 1, name: "Tilok 1: Taman Cimanuk", sectorId: 1, sectorName: "Sektor Pos Pendopo", desc: "Area publik Kali Cimanuk & kuliner", radius: 60, priority: "Tinggi", badgeBg: "bg-rose-100 text-rose-800" },
-  { id: 2, name: "Tilok 2: Pasar Baru Indramayu", sectorId: 1, sectorName: "Sektor Pos Pendopo", desc: "Pantauan PKL trotoar Jl. Sudirman", radius: 80, priority: "Sedang", badgeBg: "bg-amber-100 text-amber-800" },
-  { id: 3, name: "Tilok 3: Sport Centre Singalodra", sectorId: 2, sectorName: "Sektor Pos Mako", desc: "Pusat olahraga & keramaian pemuda", radius: 70, priority: "Sedang", badgeBg: "bg-blue-100 text-blue-800" },
-  { id: 4, name: "Tilok 4: Bundaran Simpang Lima", sectorId: 2, sectorName: "Sektor Pos Mako", desc: "Tugu Mangga, reklame liar & trantibum", radius: 70, priority: "Tinggi", badgeBg: "bg-rose-100 text-rose-800" },
+  { id: 1, name: "Tilok 1: Taman Cimanuk", sectorId: 1, sectorName: "Pos Pendopo Indramayu", desc: "Area publik Kali Cimanuk & kuliner", radius: 60, priority: "Tinggi", badgeBg: "bg-rose-100 text-rose-800" },
+  { id: 2, name: "Tilok 2: Pasar Baru Indramayu", sectorId: 1, sectorName: "Pos Pendopo Indramayu", desc: "Pantauan PKL trotoar Jl. Sudirman", radius: 80, priority: "Sedang", badgeBg: "bg-amber-100 text-amber-800" },
+  { id: 3, name: "Tilok 3: Sport Centre Singalodra", sectorId: 1, sectorName: "Pos Pendopo Indramayu", desc: "Pusat olahraga & keramaian pemuda", radius: 70, priority: "Sedang", badgeBg: "bg-blue-100 text-blue-800" },
+  { id: 4, name: "Tilok 4: Bundaran Simpang Lima", sectorId: 1, sectorName: "Pos Pendopo Indramayu", desc: "Tugu Mangga, reklame liar & trantibum", radius: 70, priority: "Tinggi", badgeBg: "bg-rose-100 text-rose-800" },
 ];
 
 export default function ScheduleModal({ isOpen, onClose, onScheduleCreated }: ScheduleModalProps) {

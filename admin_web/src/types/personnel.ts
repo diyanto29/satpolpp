@@ -172,7 +172,7 @@ export const initialPersonnelList: Personnel[] = [
     roleTitle: "Danru Mako (Regu 1)",
     teamName: "Regu 1",
     teamId: 1,
-    postName: "Pos Mako",
+    postName: "Pos Pendopo",
     avatarInitials: "DS",
     color: "#10B981", // Hijau Emerald
     battery: 88,
@@ -205,7 +205,7 @@ export const initialPersonnelList: Personnel[] = [
     roleTitle: "Anggota Siaga Mako",
     teamName: "Regu 1",
     teamId: 1,
-    postName: "Pos Mako",
+    postName: "Pos Pendopo",
     avatarInitials: "RP",
     color: "#E11D48", // Merah Mawar / Crimson
     battery: 79,

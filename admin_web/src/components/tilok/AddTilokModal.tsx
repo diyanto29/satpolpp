@@ -456,8 +456,7 @@ export default function AddTilokModal({
                       }}
                       className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-400 focus:bg-white transition-all cursor-pointer"
                     >
-                      <option value={1}>Pos Pendopo (Sektor A - Kota)</option>
-                      <option value={2}>Pos Mako (Sektor B - Margadadi)</option>
+                      <option value={1}>Pos Pendopo Indramayu</option>
                     </select>
                   </div>
 

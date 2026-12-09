@@ -253,9 +253,9 @@ class ScheduleNotifier extends StateNotifier<ScheduleState> {
 
     final postNames = [
       'Pos Pendopo Indramayu',
-      'Pos Mako Satpol PP',
       'Pos Pendopo Indramayu',
-      'Pos Mako Satpol PP',
+      'Pos Pendopo Indramayu',
+      'Pos Pendopo Indramayu',
     ];
 
     for (int i = -2; i <= 7; i++) {

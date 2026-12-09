@@ -65,7 +65,7 @@ export default function RekapShiftPage() {
                 </span>
               </h1>
               <p className="text-xs text-slate-500 mt-1">
-                Penugasan dua posko pangkalan (Pos Pendopo & Pos Mako), statistik pelanggaran Perda, dan arsip Berita Acara.
+                Penugasan Pos Pendopo Indramayu, statistik pelanggaran Perda, dan arsip Berita Acara.
               </p>
             </div>
 

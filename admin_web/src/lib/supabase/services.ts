@@ -100,7 +100,7 @@ export async function insertBatchSchedules(payloads: {
         },
         post_location: {
           id: p.post_location_id,
-          name: p.post_location_id === 1 ? "Pos Pendopo Indramayu" : "Pos Mako Satpol PP Indramayu",
+          name: "Pos Pendopo Indramayu",
           latitude: -6.3262,
           longitude: 108.3235,
           radius_meters: 150,
@@ -306,7 +306,7 @@ export async function fetchPatrolCheckpoints(): Promise<PatrolCheckpoint[]> {
         priority_level: prio,
         post_location: {
           id: postId,
-          name: postId === 1 ? "Pos Pendopo Indramayu" : "Pos Mako Satpol PP",
+          name: "Pos Pendopo Indramayu",
           latitude: postId === 1 ? -6.3262 : -6.3315,
           longitude: postId === 1 ? 108.3235 : 108.3255,
           radius_meters: 150,
@@ -943,14 +943,12 @@ export async function fetchPostLocations(): Promise<PostLocationItem[]> {
     if (error || !data || data.length === 0) {
       return [
         { id: 1, name: "Pos Pendopo Indramayu", address: "Alun-Alun Indramayu, Jl. Mayjen Sutoyo No. 1", latitude: -6.3262, longitude: 108.3235, radius_meters: 150 },
-        { id: 2, name: "Pos Mako Satpol PP Indramayu", address: "Jl. RA Kartini No. 15, Margadadi, Indramayu", latitude: -6.3315, longitude: 108.3255, radius_meters: 150 },
       ];
     }
-    return data;
+    return data.filter((p: PostLocationItem) => !p.name.toLowerCase().includes("mako"));
   } catch (err) {
     return [
       { id: 1, name: "Pos Pendopo Indramayu", address: "Alun-Alun Indramayu, Jl. Mayjen Sutoyo No. 1", latitude: -6.3262, longitude: 108.3235, radius_meters: 150 },
-      { id: 2, name: "Pos Mako Satpol PP Indramayu", address: "Jl. RA Kartini No. 15, Margadadi, Indramayu", latitude: -6.3315, longitude: 108.3255, radius_meters: 150 },
     ];
   }
 }

@@ -391,10 +391,9 @@ INSERT INTO positions (title, role, department, description) VALUES
 ('Anggota Siaga Posko Pendopo', 'anggota', 'Seksi Pengamanan Fasilitas Daerah', 'Petugas penjagaan objek vital Pendopo Bupati')
 ON CONFLICT (title) DO NOTHING;
 
--- 3. Insert Pos Penjagaan Resmi di Indramayu
+-- 3. Insert Pos Penjagaan Resmi di Indramayu (Tunggal: Pos Pendopo)
 INSERT INTO post_locations (name, address, latitude, longitude, radius_meters) VALUES
-('Pos Pendopo Indramayu', 'Alun-Alun Indramayu, Jl. Mayjen Sutoyo No. 1', -6.32620000, 108.32350000, 150),
-('Pos Mako Satpol PP Indramayu', 'Jl. RA Kartini No. 15, Margadadi, Indramayu', -6.33150000, 108.32550000, 150)
+('Pos Pendopo Indramayu', 'Alun-Alun Indramayu, Jl. Mayjen Sutoyo No. 1', -6.32620000, 108.32350000, 150)
 ON CONFLICT DO NOTHING;
 
 -- 4. Insert Titik Lokasi (Tilok) Target Patroli Wilayah Indramayu
@@ -446,12 +445,12 @@ ON CONFLICT (nip) DO UPDATE SET
   position_title = EXCLUDED.position_title,
   is_active = EXCLUDED.is_active;
 
--- 7. Insert Roster Jadwal Contoh Hari Ini & Esok
+-- 7. Insert Roster Jadwal Contoh Hari Ini & Esok (Pos Pendopo Indramayu)
 INSERT INTO schedules (schedule_date, team_id, shift_id, post_location_id, notes) VALUES
-(CURRENT_DATE, 1, 1, 1, 'Piket Pagi Posko Pendopo Indramayu - Siaga Patroli Wilayah Kota'),
-(CURRENT_DATE, 2, 2, 2, 'Piket Malam Posko Mako Satpol PP - Patroli Trantibum & Miras'),
-(CURRENT_DATE + 1, 3, 1, 1, 'Piket Pagi Posko Pendopo'),
-(CURRENT_DATE + 1, 4, 2, 2, 'Piket Malam Posko Mako')
+(CURRENT_DATE, 1, 1, 1, 'Piket Pagi Pos Pendopo Indramayu - Patroli Wilayah Kota'),
+(CURRENT_DATE, 2, 2, 1, 'Piket Malam Pos Pendopo Indramayu - Patroli Trantibum & Miras'),
+(CURRENT_DATE + 1, 3, 1, 1, 'Piket Pagi Pos Pendopo Indramayu'),
+(CURRENT_DATE + 1, 4, 2, 1, 'Piket Malam Pos Pendopo Indramayu')
 ON CONFLICT (schedule_date, team_id, shift_id) DO NOTHING;
 
 -- 8. Insert Presensi Contoh untuk Regu 1 (Sedang Aktif Hari Ini)

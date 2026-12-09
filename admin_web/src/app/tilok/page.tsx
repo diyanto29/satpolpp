@@ -210,8 +210,7 @@ export default function TilokPage() {
                 className="bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-2 text-xs font-bold text-slate-800 outline-none cursor-pointer"
               >
                 <option value="all">Semua Sektor Wilayah</option>
-                <option value="1">Sektor Pos Pendopo (Zona A)</option>
-                <option value="2">Sektor Pos Mako (Zona B)</option>
+                <option value="1">Pos Pendopo Indramayu</option>
               </select>
 
               {/* Filter Regu Pengampu */}
@@ -329,7 +328,7 @@ export default function TilokPage() {
                                 : "bg-emerald-50 text-emerald-700 border-emerald-200"
                             }`}>
                               <Building2 className="w-3 h-3" />
-                              {isPendopo ? "Pos Pendopo (Zona A)" : "Pos Mako (Zona B)"}
+                              {"Pos Pendopo Indramayu"}
                             </span>
                           </td>
                           <td className="py-4 px-5 text-center">
@@ -411,7 +410,7 @@ export default function TilokPage() {
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-400 font-medium">Sektor Posko:</span>
                         <span className="font-extrabold text-slate-800 text-[11px]">
-                          {isPendopo ? "Pos Pendopo (A)" : "Pos Mako (B)"}
+                          {"Pos Pendopo"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs">

@@ -66,7 +66,7 @@ export default function DashboardPage() {
               <div className="text-2xl font-extrabold text-slate-900">11 Anggota</div>
               <div className="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center gap-1">
                 <span>↑ 2 Regu Berdinas</span>
-                <span className="text-slate-400 font-normal">• Pendopo (5) & Mako (6)</span>
+                <span className="text-slate-400 font-normal">• Pos Pendopo Indramayu</span>
               </div>
             </div>
 
@@ -238,7 +238,7 @@ export default function DashboardPage() {
                     <td className="py-3.5 px-4 font-mono font-bold text-slate-700">08:05 WIB</td>
                     <td className="py-3.5 px-4">
                       <div className="font-extrabold text-slate-900">Bripka Dedi Supriyadi</div>
-                      <div className="text-[10px] text-slate-400 font-normal">Danru Regu 1 (Pos Mako)</div>
+                      <div className="text-[10px] text-slate-400 font-normal">Danru Regu 1 (Pos Pendopo)</div>
                     </td>
                     <td className="py-3.5 px-4 font-bold text-slate-800">Sektor Patroli Indramayu Kota</td>
                     <td className="py-3.5 px-4 text-slate-600">

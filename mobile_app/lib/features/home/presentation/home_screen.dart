@@ -158,8 +158,8 @@ class HomeScreen extends ConsumerWidget {
       },
       {
         'id': '3',
-        'sectorId': 2,
-        'sectorName': 'Sektor Pos Mako',
+        'sectorId': 1,
+        'sectorName': 'Sektor Pos Pendopo',
         'name': 'Tilok 3: Sport Centre Singalodra',
         'desc': 'Pusat olahraga & keramaian pemuda',
         'radius': 'Radius 70m',
@@ -171,8 +171,8 @@ class HomeScreen extends ConsumerWidget {
       },
       {
         'id': '4',
-        'sectorId': 2,
-        'sectorName': 'Sektor Pos Mako',
+        'sectorId': 1,
+        'sectorName': 'Sektor Pos Pendopo',
         'name': 'Tilok 4: Bundaran Simpang Lima',
         'desc': 'Tugu Mangga, pantauan reklame liar & trantibum',
         'radius': 'Radius 70m',
@@ -185,7 +185,7 @@ class HomeScreen extends ConsumerWidget {
     ];
 
     bool showOnlyMySector = true;
-    final activeSectorName = postLocationId == 2 ? 'Sektor Pos Mako' : 'Sektor Pos Pendopo';
+    const activeSectorName = 'Sektor Pos Pendopo';
 
     showModalBottomSheet(
       context: context,
@@ -1064,17 +1064,17 @@ class HomeScreen extends ConsumerWidget {
 
                 const SizedBox(height: 14),
 
-                // 5. Tombol Rute Tilok Patroli Indramayu Sesuai Sektor
+                // 5. Tombol Rute Tilok Patroli Pos Pendopo Indramayu
                 OutlinedButton.icon(
                   onPressed: () => _showTilokSheet(
                     context,
-                    postLocationId: homeState.todaySchedule?.postLocationId ?? ((user?.teamId ?? 1) % 2 == 0 ? 2 : 1),
+                    postLocationId: 1,
                     teamId: user?.teamId ?? 1,
                     teamName: user?.teamName ?? 'Regu 1',
                   ),
                   icon: const Icon(Icons.map_rounded, size: 18),
-                  label: Text(
-                    'Lihat Sasaran Patroli ${(homeState.todaySchedule?.postLocationId ?? ((user?.teamId ?? 1) % 2 == 0 ? 2 : 1)) == 2 ? "Pos Mako (Sektor B)" : "Pos Pendopo (Sektor A)"}',
+                  label: const Text(
+                    'Lihat Sasaran Patroli Pos Pendopo Indramayu',
                   ),
                   style: OutlinedButton.styleFrom(
                     backgroundColor: Colors.white,

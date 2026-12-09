@@ -792,7 +792,7 @@ class ScheduleScreen extends ConsumerWidget {
       },
       {
         'regu': 'Regu 2',
-        'pos': 'Pos Mako',
+        'pos': 'Pos Pendopo',
         'shift': 'Pagi (08:00 - 20:00)',
         'status': 'Aktif Dinas',
         'color': AppColors.success,
@@ -806,7 +806,7 @@ class ScheduleScreen extends ConsumerWidget {
       },
       {
         'regu': 'Regu 4',
-        'pos': 'Pos Mako',
+        'pos': 'Pos Pendopo',
         'shift': 'Malam (20:00 - 08:00)',
         'status': 'Siaga Malam',
         'color': AppColors.info,

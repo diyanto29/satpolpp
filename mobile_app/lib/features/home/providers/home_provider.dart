@@ -226,9 +226,9 @@ class HomeDashboardNotifier extends StateNotifier<HomeDashboardState> {
         startTime: '08:00',
         endTime: '20:00',
         postLocationId: 1,
-        postName: user.teamId == 2 ? 'Pos Mako Satpol PP Indramayu' : 'Pos Pendopo Indramayu',
-        postLat: user.teamId == 2 ? -6.33150000 : -6.32620000,
-        postLng: user.teamId == 2 ? 108.32550000 : 108.32350000,
+        postName: 'Pos Pendopo Indramayu',
+        postLat: -6.32620000,
+        postLng: 108.32350000,
         allowedRadius: 150,
       );
 
