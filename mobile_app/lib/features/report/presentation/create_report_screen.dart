@@ -87,17 +87,10 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     }
   }
 
-  Future<void> _toggleVoiceListening() async {
+  Future<void> _startVoiceListening() async {
+    if (_isListening || _isGeneratingDraft) return;
     HapticFeedback.mediumImpact();
     setState(() => _aiError = null);
-
-    if (_isListening) {
-      try {
-        await _speechChannel.invokeMethod('stopListening');
-      } catch (_) {}
-      setState(() => _isListening = false);
-      return;
-    }
 
     final micStatus = await Permission.microphone.request();
     if (!micStatus.isGranted) {
@@ -126,6 +119,25 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
         _isListening = false;
         _aiError = 'Gagal memulai mikrofon: $e';
       });
+    }
+  }
+
+  Future<void> _stopVoiceListening() async {
+    if (!_isListening) return;
+    HapticFeedback.lightImpact();
+    try {
+      await _speechChannel.invokeMethod('stopListening');
+    } catch (_) {}
+    if (mounted) {
+      setState(() => _isListening = false);
+    }
+  }
+
+  Future<void> _toggleVoiceListening() async {
+    if (_isListening) {
+      await _stopVoiceListening();
+    } else {
+      await _startVoiceListening();
     }
   }
 
@@ -552,37 +564,70 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Tombol Rekam & Susun Draf LLM
+                      // Tombol Tahan untuk Bicara (Push-to-Talk) & Susun Draf LLM
                       Row(
                         children: [
                           Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: _isGeneratingDraft
+                            child: GestureDetector(
+                              onLongPressStart: (_) => _startVoiceListening(),
+                              onLongPressEnd: (_) => _stopVoiceListening(),
+                              onLongPressCancel: () => _stopVoiceListening(),
+                              onTap: _isGeneratingDraft
                                   ? null
                                   : _toggleVoiceListening,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: _isListening
-                                    ? AppColors.danger
-                                    : AppColors.primaryYellow,
-                                foregroundColor: _isListening
-                                    ? Colors.white
-                                    : AppColors.primaryDark,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 150),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                  horizontal: 10,
                                 ),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                              ),
-                              icon: Icon(
-                                _isListening
-                                    ? Icons.stop_rounded
-                                    : Icons.mic_rounded,
-                                size: 18,
-                              ),
-                              label: Text(
-                                _isListening ? 'Hentikan' : 'Rekam Suara',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
+                                decoration: BoxDecoration(
+                                  color: _isListening
+                                      ? AppColors.danger
+                                      : AppColors.primaryYellow,
+                                  borderRadius: BorderRadius.circular(14),
+                                  boxShadow: _isListening
+                                      ? [
+                                          BoxShadow(
+                                            color: AppColors.danger.withValues(
+                                              alpha: 0.45,
+                                            ),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      _isListening
+                                          ? Icons.graphic_eq_rounded
+                                          : Icons.mic_rounded,
+                                      size: 18,
+                                      color: _isListening
+                                          ? Colors.white
+                                          : AppColors.primaryDark,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        _isListening
+                                            ? 'Lepas Selesai'
+                                            : 'Tahan Bicara',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w900,
+                                          color: _isListening
+                                              ? Colors.white
+                                              : AppColors.primaryDark,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),

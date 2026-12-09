@@ -163,19 +163,44 @@ Jangan mengarang fakta yang tidak ada di transkrip. Kembalikan HANYA objek JSON 
     required String transcript,
     required String baseUrl,
   }) async {
-    final uri = Uri.parse('$baseUrl/api/ai/voice-report');
+    var uri = Uri.parse('$baseUrl/api/ai/voice-report');
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
 
     try {
-      final request = await client.postUrl(uri);
-      request.headers.set(
-        HttpHeaders.contentTypeHeader,
-        'application/json; charset=utf-8',
-      );
-      request.add(utf8.encode(jsonEncode({'transcript': transcript})));
+      HttpClientResponse response;
+      String body;
 
-      final response = await request.close().timeout(const Duration(seconds: 20));
-      final body = await response.transform(utf8.decoder).join();
+      // Ikuti redirect 307/308 (misal HTTP -> HTTPS) maksimal 2 kali
+      int redirects = 0;
+      while (true) {
+        final request = await client.postUrl(uri);
+        request.followRedirects = false;
+        request.headers.set(
+          HttpHeaders.contentTypeHeader,
+          'application/json; charset=utf-8',
+        );
+        request.add(utf8.encode(jsonEncode({'transcript': transcript})));
+
+        response = await request.close().timeout(const Duration(seconds: 20));
+        body = await response.transform(utf8.decoder).join();
+
+        if ((response.statusCode == 307 || response.statusCode == 308) &&
+            redirects < 2) {
+          final loc = response.headers.value(HttpHeaders.locationHeader);
+          if (loc != null && loc.isNotEmpty) {
+            final nextUri = uri.resolve(loc);
+            if (nextUri.path.contains('/login')) {
+              throw Exception(
+                'Server AI ($baseUrl) mengalihkan ke /login (HTTP ${response.statusCode}). Deploy ulang Web Admin terbaru atau klik ikon ⚙️ untuk mengisi Groq API Key langsung.',
+              );
+            }
+            uri = nextUri;
+            redirects++;
+            continue;
+          }
+        }
+        break;
+      }
 
       if (response.statusCode != 200) {
         String msg = 'Server AI merespons kode ${response.statusCode}';

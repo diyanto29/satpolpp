@@ -13,6 +13,9 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
   const isLoginPage = pathname.startsWith("/login");
   const isAuthCallback = pathname.startsWith("/auth");
 
@@ -82,6 +85,6 @@ export const config = {
      * - icon.svg, favicon.ico (aset favicon)
      * - File statis gambar (.svg, .png, .jpg, .webp, .ico)
      */
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/|_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
