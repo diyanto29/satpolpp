@@ -52,41 +52,10 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     {'name': 'Tilok 4: Alun-Alun Indramayu', 'lat': -6.326100, 'lng': 108.322100},
   ];
 
-  String _selectedCategory = 'penertiban_pkl';
   final TextEditingController _locationController =
       TextEditingController(text: 'Pasar Baru Indramayu (Jl. Sudirman)');
-  final TextEditingController _reportedPersonController = TextEditingController();
-  final TextEditingController _reportedPhoneController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
   final TextEditingController _actionController = TextEditingController();
-
-  final Map<String, Map<String, dynamic>> _categories = {
-    'penertiban_pkl': {
-      'label': 'Penertiban PKL',
-      'icon': Icons.storefront_rounded,
-      'color': AppColors.warning,
-    },
-    'patroli_rutin': {
-      'label': 'Patroli Rutin Wilayah',
-      'icon': Icons.security_rounded,
-      'color': AppColors.info,
-    },
-    'trantibum': {
-      'label': 'Gangguan Trantibum',
-      'icon': Icons.warning_amber_rounded,
-      'color': AppColors.danger,
-    },
-    'miras_asusila': {
-      'label': 'Penertiban Miras & Asusila',
-      'icon': Icons.no_drinks_rounded,
-      'color': AppColors.purple,
-    },
-    'pengamanan_giat': {
-      'label': 'Pengamanan Giat Pemda',
-      'icon': Icons.groups_rounded,
-      'color': AppColors.success,
-    },
-  };
 
   @override
   void initState() {
@@ -190,9 +159,6 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
       setState(() {
         _lastAiResult = result;
         _usedVoiceAi = true;
-        if (_categories.containsKey(result.category)) {
-          _selectedCategory = result.category;
-        }
         if (result.locationName.isNotEmpty) {
           _locationController.text = result.locationName;
         }
@@ -244,13 +210,91 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
     };
   }
 
+  Future<void> _showAiConfigDialog() async {
+    final currentUrl = await AiReportService.getSavedServerUrl();
+    final currentKey = await AiReportService.getSavedGroqKey();
+    if (!mounted) return;
+
+    final urlCtrl = TextEditingController(text: currentUrl);
+    final keyCtrl = TextEditingController(text: currentKey);
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text(
+          'Pengaturan Koneksi AI (Groq)',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Isi Groq API Key (gsk_...) agar HP langsung memanggil Groq AI di mana saja (WiFi/4G), atau kosongkan untuk memakai server Web Admin.',
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: keyCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Groq API Key (Opsional - Direct)',
+                  hintText: 'gsk_...',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: urlCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'URL Server Web Admin (Fallback)',
+                  hintText: 'https://satpolpp.darmayutech.my.id',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryYellow,
+              foregroundColor: AppColors.primaryDark,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () async {
+              await AiReportService.saveSettings(
+                serverUrl: urlCtrl.text,
+                groqApiKey: keyCtrl.text,
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (mounted) {
+                setState(() => _aiError = null);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    backgroundColor: AppColors.success,
+                    content: Text('✓ Pengaturan koneksi AI disimpan.'),
+                  ),
+                );
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _reportStopwatch.stop();
     _speechChannel.setMethodCallHandler(null);
     _locationController.dispose();
-    _reportedPersonController.dispose();
-    _reportedPhoneController.dispose();
     _descController.dispose();
     _actionController.dispose();
     super.dispose();
@@ -276,14 +320,8 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
 
     HapticFeedback.mediumImpact();
     final success = await ref.read(createReportProvider.notifier).submitReport(
-          category: _selectedCategory,
+          category: 'patroli_rutin',
           locationName: _locationController.text,
-          reportedPerson: _reportedPersonController.text.isNotEmpty
-              ? _reportedPersonController.text
-              : null,
-          reportedPersonContact: _reportedPhoneController.text.isNotEmpty
-              ? _reportedPhoneController.text
-              : null,
           description: _descController.text,
           actionTaken: _actionController.text,
         );
@@ -458,6 +496,15 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                                 ),
                               ],
                             ),
+                          ),
+                          IconButton(
+                            onPressed: _showAiConfigDialog,
+                            icon: const Icon(
+                              Icons.settings_rounded,
+                              color: Colors.white70,
+                              size: 20,
+                            ),
+                            tooltip: 'Pengaturan Koneksi AI',
                           ),
                         ],
                       ),
@@ -919,60 +966,9 @@ class _CreateReportScreenState extends ConsumerState<CreateReportScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 22),
-
-                // 2. Kategori Penindakan
-                const Text(
-                  'KATEGORI KEGIATAN PATROLI',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _categories.entries.map((entry) {
-                    final isSelected = _selectedCategory == entry.key;
-                    final categoryData = entry.value;
-                    final icon = categoryData['icon'] as IconData;
-                    final label = categoryData['label'] as String;
-
-                    return ChoiceChip(
-                      avatar: Icon(
-                        icon,
-                        size: 16,
-                        color: isSelected ? AppColors.primaryDark : AppColors.textSecondary,
-                      ),
-                      label: Text(label),
-                      selected: isSelected,
-                      selectedColor: AppColors.primaryYellow,
-                      backgroundColor: Colors.white,
-                      labelStyle: TextStyle(
-                        fontSize: 11,
-                        fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                        color: isSelected ? AppColors.primaryDark : AppColors.textSecondary,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: isSelected ? AppColors.primaryYellow : AppColors.border,
-                        ),
-                      ),
-                      onSelected: (val) {
-                        if (val) setState(() => _selectedCategory = entry.key);
-                      },
-                    );
-                  }).toList(),
-                ),
-
                 const SizedBox(height: 20),
 
-                // 3. Lokasi Kejadian / Tilok
+                // 2. Lokasi Kejadian / Tilok
                 TextFormField(
                   controller: _locationController,
                   decoration: const InputDecoration(
